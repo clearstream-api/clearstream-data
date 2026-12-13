@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clearstream-data"
+version = "1.0.0"
+description = "Zero-dependency Python CLI & SDK: free AI Search (GEO) / llms.txt audit, Shopify store/app spy & SEC EDGAR lookup + 20 pure-HTTP Apify web scrapers ($0.09-$4.50/1k) for LangChain, CrewAI & RAG."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{name = "ClearStream (@clearstream)", email = "contact@clearstream.api"}]
+keywords = [
+    "apify", "web-scraping", "scraper", "llms-txt", "geo", "seo-audit",
+    "shopify-scraper", "sec-edgar", "form-4", "youtube-transcript",
+    "amazon-reviews", "linkedin-jobs", "reddit-scraper", "email-verifier",
+    "mcp", "langchain", "crewai", "rag", "ai-agents", "clearstream",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.optional-dependencies]
+langchain = ["langchain-core>=0.2.0"]
+
+[project.scripts]
+clearstream = "clearstream_data.cli:main"
+clearstream-data = "clearstream_data.cli:main"
+
+[project.urls]
+Homepage = "https://clearstream-api.github.io/"
+Repository = "https://github.com/clearstream-api/clearstream-data"
+Issues = "https://github.com/clearstream-api/clearstream-data/issues"
+"Apify Store (20 Live Scrapers)" = "https://apify.com/clearstream"
+
+[tool.setuptools.packages.find]
+where = ["src"]
