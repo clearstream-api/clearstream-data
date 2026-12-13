@@ -1,6 +1,6 @@
 # clearstream-data
 
-**Zero-dependency Python 3.9+ CLI & SDK** combining **3 instant zero-API-key research commands** with a **20-Scraper Pure-HTTP Apify Cloud SDK & LangChain Toolkit** (`$0.09–$4.50 / 1,000 items`, `$5/mo` free credit on Apify — up to 4× cheaper than `#1` Apify Store rivals).
+**Zero-dependency Python 3.9+ CLI & SDK** combining **5 instant zero-API-key research & CI commands** with a **20-Scraper Pure-HTTP Apify Cloud SDK + OpenAI / LangChain Toolkits** (`$0.09–$4.50 / 1,000 items`, `$5/mo` free credit on Apify — up to 4× cheaper than `#1` Apify Store rivals).
 
 ## Install (or Run Zero-Install via `uvx`)
 
@@ -22,6 +22,12 @@ clearstream shopify https://www.allbirds.com --limit 15
 
 # Look up recent SEC EDGAR 10-K, 10-Q, 8-K & Form 4 filings for any ticker or CIK
 clearstream edgar NVDA --limit 8
+
+# Audit MX, SPF (RFC 7208 10-lookup check), DMARC, MTA-STS & BIMI deliverability
+clearstream email-dns stripe.com --min-score 80
+
+# Monitor Greenhouse, Lever & Ashby hiring velocity and remote roles
+clearstream ats linear:ashby --keywords engineer --remote-only
 
 # List all 20 pure-HTTP Apify Scrapers
 clearstream list

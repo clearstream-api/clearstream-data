@@ -7,8 +7,10 @@ import sys
 from typing import Optional
 
 from . import __version__
+from .ats import fetch_ats_board
 from .client import ACTORS, ClearStreamClient, ClearStreamError
 from .edgar import lookup_sec_filings
+from .email_dns import audit_email_dns
 from .geo import AI_BOTS, audit_url
 from .shopify import spy_shopify_store
 
@@ -99,6 +101,60 @@ def _cmd_edgar(args: argparse.Namespace) -> int:
     return 0 if rep["ok"] else 1
 
 
+def _cmd_email_dns(args: argparse.Namespace) -> int:
+    try:
+        rep = audit_email_dns(args.target, timeout_s=args.timeout)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print(f"\n=== Email DNS & Deliverability Audit: {rep['domain']} ===")
+        print(f"Score:      {rep['score']}/100 (Grade {rep['grade']})")
+        print(f"Providers:  {', '.join(rep['providers']) or '(none)'}")
+        mx_str = " | ".join(f"{m['priority']} {m['exchange']}" for m in rep["mxHosts"][:4]) or "(none)"
+        print(f"MX Hosts:   {mx_str}")
+        spf = rep["spf"]
+        print(f"SPF:        {'YES (' + str(spf['allMechanism'] or 'ok') + ', ~' + str(spf['estimatedLookups']) + ' lookups)' if spf['present'] else 'MISSING'}")
+        dm = rep["dmarc"]
+        print(f"DMARC:      {'YES (p=' + str(dm['policy']) + ', rua=' + ('YES' if dm['hasRua'] else 'NO') + ')' if dm['present'] else 'MISSING'}")
+        print(f"Extras:     MTA-STS={'YES' if rep['mtaSts'] else 'NO'} | BIMI={'YES' if rep['bimi'] else 'NO'} | Disposable={'YES' if rep['isDisposable'] else 'NO'}")
+        if rep["warnings"]:
+            print(f"\nWarnings ({len(rep['warnings'])}):")
+            for w in rep["warnings"]:
+                print(f"  - {w}")
+        print("\n--- Bulk Email List Verifier ($0.69/1k, ~7,240 emails/mo FREE) ---")
+        print("Apify Actor:   https://apify.com/clearstream/email-verifier-smtp-mx-api\n")
+    if args.min_score is not None and rep["score"] < args.min_score:
+        return 1
+    return 0
+
+
+def _cmd_ats(args: argparse.Namespace) -> int:
+    kws = [k.strip() for k in args.keywords.split(",") if k.strip()] if args.keywords else None
+    try:
+        rep = fetch_ats_board(args.board, keywords=kws, remote_only=args.remote_only, limit=args.limit, timeout_s=args.timeout)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        if not rep["ok"]:
+            print(f"Error: {rep.get('error')}", file=sys.stderr)
+            return 1
+        print(f"\n=== ATS Board: {rep['company']} ({rep['provider']}) — {rep['totalJobs']} total | {rep['matchedJobs']} matching | {rep['remoteJobs']} remote ===")
+        for j in rep["jobs"]:
+            loc = f" [{j['location']}]" if j["location"] else ""
+            print(f"  - {j['title']}{loc}")
+            if j["url"]:
+                print(f"    {j['url']}")
+        print("\n--- 6-in-1 ATS Tech Jobs API ($3.50/1k) & LinkedIn Jobs ($1.20/1k) | Free $5/mo Apify credit ---")
+        print("ATS Jobs API:  https://apify.com/clearstream/ats-tech-jobs-boards-api\n")
+    return 0 if rep["ok"] else 1
+
+
 def _cmd_list(_: argparse.Namespace) -> int:
     print(f"\nClearStream 20 Live Pure-HTTP Apify Scrapers ($5/mo free credit at https://apify.com/clearstream):\n")
     for slug, info in sorted(ACTORS.items()):
@@ -148,6 +204,22 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_edgar.add_argument("--json", action="store_true")
     p_edgar.add_argument("--timeout", type=float, default=15.0)
     p_edgar.set_defaults(func=_cmd_edgar)
+
+    p_dns = sub.add_parser("email-dns", help="Free MX, SPF (RFC 7208), DMARC, MTA-STS & BIMI deliverability audit (zero API key)")
+    p_dns.add_argument("target", help="Domain or email address (e.g. stripe.com)")
+    p_dns.add_argument("--min-score", type=int, default=None)
+    p_dns.add_argument("--json", action="store_true")
+    p_dns.add_argument("--timeout", type=float, default=8.0)
+    p_dns.set_defaults(func=_cmd_email_dns)
+
+    p_ats = sub.add_parser("ats", help="Free Greenhouse, Lever & Ashby job board monitor (zero API key)")
+    p_ats.add_argument("board", help="<slug>:greenhouse|lever|ashby or board URL (e.g. linear:ashby)")
+    p_ats.add_argument("--keywords", default="")
+    p_ats.add_argument("--remote-only", action="store_true")
+    p_ats.add_argument("--limit", type=int, default=10)
+    p_ats.add_argument("--json", action="store_true")
+    p_ats.add_argument("--timeout", type=float, default=12.0)
+    p_ats.set_defaults(func=_cmd_ats)
 
     p_list = sub.add_parser("list", help="List all 20 live @clearstream pure-HTTP Apify Scrapers")
     p_list.set_defaults(func=_cmd_list)

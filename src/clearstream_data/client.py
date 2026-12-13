@@ -165,3 +165,85 @@ class ClearStreamClient:
             clearstream_shopify_products,
             clearstream_reddit_intent,
         ]
+
+    def as_openai_tools(self) -> list[dict[str, Any]]:
+        """Returns zero-dependency OpenAI / Responses API function-calling tool definitions."""
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": "clearstream_youtube_transcript",
+                    "description": "Extract YouTube video transcript, chapters, SRT & RAG chunks ($2.49/1k).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"urls": {"type": "array", "items": {"type": "string"}}},
+                        "required": ["urls"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "clearstream_seo_geo_audit",
+                    "description": "Audit URLs for 67+ technical SEO signals, /llms.txt, JSON-LD & 6 AI search bots ($3.90/1k).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"urls": {"type": "array", "items": {"type": "string"}}},
+                        "required": ["urls"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "clearstream_sec_edgar",
+                    "description": "Extract SEC EDGAR 10-K, 10-Q, 8-K, Form 4 XML insider trades & XBRL ratios ($2.25/1k).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "tickers_or_ciks": {"type": "array", "items": {"type": "string"}},
+                            "form_types": {"type": "array", "items": {"type": "string"}},
+                        },
+                        "required": ["tickers_or_ciks"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "clearstream_shopify_products",
+                    "description": "Extract Shopify catalogs, best-sellers, installed apps & contact emails ($0.79/1k).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"store_urls": {"type": "array", "items": {"type": "string"}}},
+                        "required": ["store_urls"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "clearstream_email_verify",
+                    "description": "Verify bulk emails via MX, SPF, DMARC & catch-all checks ($0.69/1k).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"emails": {"type": "array", "items": {"type": "string"}}},
+                        "required": ["emails"],
+                    },
+                },
+            },
+        ]
+
+    def dispatch_openai_tool(self, name: str, arguments: dict[str, Any]) -> list[dict[str, Any]]:
+        """Execute an OpenAI / Anthropic tool call returned by `as_openai_tools()`."""
+        if name == "clearstream_youtube_transcript":
+            return self.youtube_transcript(arguments["urls"])
+        if name == "clearstream_seo_geo_audit":
+            return self.seo_audit(arguments["urls"])
+        if name == "clearstream_sec_edgar":
+            return self.sec_edgar(arguments["tickers_or_ciks"], form_types=arguments.get("form_types"))
+        if name == "clearstream_shopify_products":
+            return self.shopify_products(arguments["store_urls"])
+        if name == "clearstream_email_verify":
+            return self.email_verify(arguments["emails"])
+        raise ClearStreamError(f"Unknown OpenAI tool name: {name}")

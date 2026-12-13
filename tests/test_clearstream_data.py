@@ -5,10 +5,13 @@ from clearstream_data import (
     ACTORS,
     ClearStreamClient,
     ClearStreamError,
+    audit_email_dns,
     audit_url,
     detect_shopify_signals,
     evaluate_robots_for_bot,
+    fetch_ats_board,
     lookup_sec_filings,
+    parse_ats_target,
     parse_html_seo_signals,
     spy_shopify_store,
 )
@@ -118,6 +121,48 @@ Allow: /private/open
         res = client.seo_audit(["https://stripe.com"])
         self.assertEqual(res[0]["seoScore"], 95)
         self.assertIn("clearstream~seo-technical-audit-ai-api/run-sync-get-dataset-items", captured["url"])
+
+        tools = client.as_openai_tools()
+        self.assertEqual(len(tools), 5)
+        dispatched = client.dispatch_openai_tool("clearstream_seo_geo_audit", {"urls": ["https://apify.com"]})
+        self.assertEqual(dispatched[0]["url"], "https://apify.com")
+
+    def test_email_dns_audit_scoring_and_spf_warnings(self) -> None:
+        def mock_doh(name, rtype, timeout):
+            if name == "apify.com" and rtype == "MX":
+                return ["1 aspmx.l.google.com."]
+            if name == "apify.com" and rtype == "TXT":
+                return ['"v=spf1 include:_spf.google.com -all"']
+            if name == "_dmarc.apify.com" and rtype == "TXT":
+                return ['"v=DMARC1; p=reject; rua=mailto:dmarc@apify.com"']
+            if name == "_mta-sts.apify.com" and rtype == "TXT":
+                return ['"v=STSv1; id=2026"']
+            if name == "default._bimi.apify.com" and rtype == "TXT":
+                return ['"v=BIMI1; l=https://apify.com/logo.svg"']
+            return []
+
+        rep = audit_email_dns("ops@apify.com", query_fn=mock_doh)
+        self.assertEqual(rep["score"], 100)
+        self.assertEqual(rep["grade"], "A+")
+        self.assertIn("Google Workspace", rep["providers"])
+
+    def test_ats_target_parser_and_filter(self) -> None:
+        self.assertEqual(parse_ats_target("linear:ashby"), ("ashby", "linear"))
+        self.assertEqual(parse_ats_target("https://boards.greenhouse.io/stripe"), ("greenhouse", "stripe"))
+
+        def mock_get(url, timeout):
+            return {
+                "jobs": [
+                    {"title": "Staff AI Engineer", "location": "Remote", "department": "Eng", "isRemote": True, "jobUrl": "https://jobs.ashbyhq.com/linear/1"},
+                    {"title": "Office Manager", "location": "NYC", "department": "Ops", "isRemote": False, "jobUrl": "https://jobs.ashbyhq.com/linear/2"},
+                ]
+            }
+
+        rep = fetch_ats_board("linear:ashby", keywords=["engineer"], remote_only=True, get_json_fn=mock_get)
+        self.assertTrue(rep["ok"])
+        self.assertEqual(rep["totalJobs"], 2)
+        self.assertEqual(rep["matchedJobs"], 1)
+        self.assertEqual(rep["jobs"][0]["title"], "Staff AI Engineer")
 
 
 if __name__ == "__main__":

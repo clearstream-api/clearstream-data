@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clearstream-data"
-version = "1.0.0"
-description = "Zero-dependency Python CLI & SDK: free AI Search (GEO) / llms.txt audit, Shopify store/app spy & SEC EDGAR lookup + 20 pure-HTTP Apify web scrapers ($0.09-$4.50/1k) for LangChain, CrewAI & RAG."
+version = "1.1.0"
+description = "Zero-dependency Python CLI & SDK: 5 free zero-key tools (GEO/llms.txt, Shopify spy, SEC EDGAR, Email DNS/DMARC, ATS jobs) + 20 Apify scrapers ($0.09-$4.50/1k) for OpenAI, LangChain & RAG."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
